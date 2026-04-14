@@ -35,11 +35,32 @@ const PortalPage = () => {
           </button>
         </div>
         <div className="hidden lg:block w-[500px] h-[300px] relative">
-          <div className="absolute inset-0 bg-blue-100/50 rounded-2xl transform rotate-3 scale-105 blur-sm"></div>
-          <div className="absolute inset-0 bg-white/80 backdrop-blur border rounded-2xl shadow-xl flex items-center justify-center">
-            <i className="fa-solid fa-layer-group text-8xl text-blue-200"></i>
-            <div className="absolute top-10 right-10 bg-blue-500 text-white p-3 rounded-xl shadow-lg transform rotate-12"><i className="fa-solid fa-arrow-up"></i></div>
-            <div className="absolute bottom-10 left-10 bg-purple-500 text-white p-3 rounded-xl shadow-lg transform -rotate-6"><i className="fa-solid fa-hashtag"></i></div>
+          <div className="absolute inset-0 bg-gradient-to-br from-blue-100/50 to-purple-100/50 rounded-2xl transform rotate-3 scale-105 blur-sm"></div>
+          <div className="absolute inset-0 bg-white/80 backdrop-blur border border-gray-100 rounded-2xl shadow-xl flex items-center justify-center">
+            <div className="relative w-full h-full flex items-center justify-center">
+              {/* 中心数据图标 */}
+              <i className="fa-solid fa-database text-8xl text-blue-500"></i>
+              
+              {/* 环绕的智能Agent图标 */}
+              <div className="absolute top-6 right-10 bg-blue-500 text-white p-3 rounded-xl shadow-lg transform rotate-12">
+                <i className="fa-solid fa-chart-line"></i>
+              </div>
+              <div className="absolute bottom-8 left-12 bg-purple-600 text-white p-3 rounded-xl shadow-lg transform -rotate-6">
+                <i className="fa-solid fa-brain"></i>
+              </div>
+              <div className="absolute top-16 left-16 bg-green-500 text-white p-2 rounded-lg shadow-md transform -rotate-15">
+                <i className="fa-solid fa-robot"></i>
+              </div>
+              <div className="absolute bottom-12 right-16 bg-orange-500 text-white p-2 rounded-lg shadow-md transform rotate-15">
+                <i className="fa-solid fa-lightbulb"></i>
+              </div>
+              
+              {/* 数据流动效果 */}
+              <div className="absolute inset-0 flex items-center justify-center">
+                <div className="w-48 h-48 border-4 border-dashed border-blue-300/50 rounded-full animate-spin-slow"></div>
+                <div className="absolute w-32 h-32 border-2 border-dotted border-purple-300/50 rounded-full animate-spin-slow animation-delay-1000"></div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -87,7 +108,7 @@ const PortalPage = () => {
       </div>
 
       <div className="max-w-[1400px] mx-auto px-8 mb-24 relative z-10">
-        <h2 className="text-3xl font-bold text-center text-textMain mb-4">智能Agent全家福</h2>
+        <h2 className="text-3xl font-bold text-center text-textMain mb-4">智能Agent全家桶</h2>
         <p className="text-center text-textSub mb-12 max-w-2xl mx-auto">每个Agent都有其独特的专业能力，分工协作为企业提供最优的数据解决方案</p>
         
         <div className="grid grid-cols-3 gap-6">
