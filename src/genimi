@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>汽车之家 Data Agent 智能数据平台</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1677FF', primaryLight: '#E6F4FF',
+                        textMain: '#1F2937', textSub: '#6B7280',
+                        autohome: '#FF6600'
+                    },
+                    backgroundImage: {
+                        'hero-gradient': 'linear-gradient(135deg, #F0F7FF 0%, #FFFFFF 50%, #F5F3FF 100%)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .glass-card { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.5); box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04); }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-thumb { background: #E5E7EB; border-radius: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        .chat-bubble-user { border-radius: 16px 16px 0 16px; }
+        .chat-bubble-ai { border-radius: 16px 16px 16px 0; }
+        .typing-indicator span { animation: blink 1.4s infinite both; height: 6px; width: 6px; background: #6B7280; border-radius: 50%; display: inline-block; margin: 0 2px; }
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes blink { 0% { opacity: 0.2; } 20% { opacity: 1; } 100% { opacity: 0.2; } }
+        .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .progress-bar-stripes { background-image: linear-gradient(45deg, rgba(255,255,255,.15) 25%, transparent 25%, transparent 50%, rgba(255,255,255,.15) 50%, rgba(255,255,255,.15) 75%, transparent 75%, transparent); background-size: 1rem 1rem; }
+        .animate-slide-in-right { animation: slideInRight 0.3s ease-out forwards; }
+        @keyframes slideInRight { from { transform: translateX(100%); } to { transform: translateX(0); } }
+        .funnel-layer { position: relative; display: flex; justify-content: center; align-items: center; margin-bottom: 4px; color: white; font-weight: bold; text-shadow: 0 1px 2px rgba(0,0,0,0.2); }
+        .funnel-layer::before, .funnel-layer::after { content: ''; position: absolute; border-top: 40px solid transparent; width: 0; height: 0; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans antialiased overflow-hidden">
+    <div id="app" class="h-screen w-screen flex flex-col relative">
+
+        <div v-if="currentView === 'portal'" class="h-full overflow-y-auto bg-hero-gradient relative">
+            <header class="absolute top-0 w-full px-8 py-5 flex justify-between items-center z-20">
+                <div class="flex items-center space-x-2">
+                    <span class="text-autohome font-black text-2xl tracking-tighter">汽车之家</span>
+                    <span class="text-textMain font-bold text-xl ml-2">Data Agent</span>
+                </div>
+                <button class="bg-primary text-white px-6 py-2 rounded shadow-sm text-sm font-medium hover:bg-blue-600 transition">登录</button>
+            </header>
+            <div class="max-w-[1400px] mx-auto px-8 pt-32 pb-16 flex items-center justify-between relative z-10">
+                <div class="max-w-2xl">
+                    <h1 class="text-5xl font-extrabold text-textMain mb-6 tracking-tight">智能数据平台</h1>
+                    <p class="text-lg text-textSub mb-10 leading-relaxed">五大智能Agent协同工作，一站式解决企业数据需求</p>
+                    <button @click="enterAgent" class="bg-primary text-white px-8 py-3.5 rounded-lg shadow-lg shadow-blue-500/30 text-base font-bold hover:bg-blue-600 transition hover:-translate-y-0.5">进入工作台</button>
+                </div>
+            </div>
+        </div>
+
+        <div v-else class="h-full flex flex-col bg-white relative overflow-hidden">
+            
+            <header class="bg-white shadow-sm border-b px-6 py-3 flex justify-between items-center z-20 shrink-0">
+                <div class="flex items-center space-x-4">
+                    <button @click="currentView = 'portal'" class="text-gray-400 hover:text-primary transition"><i class="fa-solid fa-arrow-left"></i></button>
+                    <div class="flex items-center space-x-2 border-l pl-4 border-gray-200">
+                        <div class="w-8 h-8 bg-gradient-to-br from-primary to-blue-400 text-white rounded-lg flex items-center justify-center text-sm"><i class="fa-solid fa-robot"></i></div>
+                        <span class="font-bold text-gray-800 text-lg">运营增长Agent <span class="text-[10px] font-normal bg-green-100 text-green-600 px-1.5 py-0.5 rounded ml-2 align-top">在线</span></span>
+                    </div>
+                </div>
+                <div class="flex space-x-4 items-center">
+                    <button @click="showDashboard = true" class="text-sm font-bold text-primary bg-blue-50 border border-blue-100 px-3 py-1.5 rounded-lg hover:bg-blue-100 transition flex items-center shadow-sm">
+                        <i class="fa-solid fa-chart-line mr-2"></i>全域数据大盘
+                    </button>
+                    <button @click="showHistory = true" class="text-sm text-gray-500 hover:text-gray-800 transition"><i class="fa-solid fa-clock-rotate-left mr-1"></i>历史会话</button>
+                    <button @click="resetChat" class="text-sm text-gray-400 hover:text-red-500 transition"><i class="fa-solid fa-trash-can"></i></button>
+                </div>
+            </header>
+
+            <main class="flex-1 overflow-y-auto p-6 bg-gray-50/50 relative" id="chat-container">
+                <div class="max-w-4xl mx-auto space-y-6 pb-32">
+                    
+                    <div v-for="(msg, index) in chatHistory" :key="index" class="fade-in">
+                        <div v-if="msg.role === 'user'" class="flex justify-end items-start mb-6">
+                            <div class="bg-primary text-white px-5 py-3 shadow-sm chat-bubble-user max-w-[80%] text-sm leading-relaxed">{{ msg.content }}</div>
+                            <div class="w-8 h-8 bg-gray-200 rounded-full ml-3 flex items-center justify-center text-gray-500 text-xs shrink-0 font-bold">PM</div>
+                        </div>
+
+                        <div v-else class="flex justify-start items-start mb-6">
+                            <div class="w-8 h-8 bg-gradient-to-br from-primary to-blue-400 text-white rounded-full mr-3 flex items-center justify-center text-xs shrink-0 mt-1 shadow-sm"><i class="fa-solid fa-robot"></i></div>
+                            <div class="max-w-[85%] w-full">
+                                
+                                <div v-if="msg.type === 'text'" class="bg-white border border-gray-100 inline-block px-5 py-3 shadow-sm chat-bubble-ai text-sm text-gray-700 leading-relaxed"><div v-html="msg.content"></div></div>
+
+                                <div v-if="msg.type === 'targeting'" class="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden inline-block w-full max-w-lg mt-2">
+                                    <div class="bg-blue-50/50 px-4 py-2 border-b flex justify-between items-center text-sm">
+                                        <span class="font-bold text-gray-800"><i class="fa-solid fa-filter text-primary mr-1"></i> CD 圈人计算完毕</span>
+                                        <span class="text-xs text-gray-400">耗时: 0.8s</span>
+                                    </div>
+                                    <div class="p-4">
+                                        <div class="flex items-center justify-between mb-4 border-b pb-4">
+                                            <div class="text-3xl font-extrabold text-primary">{{ msg.data?.count || '24,500' }} <span class="text-sm font-normal text-gray-500">人</span></div>
+                                            <div class="text-right text-xs text-gray-500 space-y-1">
+                                                <div>地域: <span class="font-medium text-gray-700 bg-gray-100 px-1 rounded">{{ msg.data?.city || '北京' }}</span></div>
+                                                <div>偏好: <span class="font-medium text-gray-700 bg-gray-100 px-1 rounded">{{ msg.data?.tag || '底盘/SUV' }}</span></div>
+                                            </div>
+                                        </div>
+                                        <div class="bg-orange-50 p-2 text-xs text-orange-700 mb-3 rounded flex items-center">
+                                            <i class="fa-solid fa-lightbulb mr-2 text-orange-500"></i> AI建议：当前人群活跃度极低，建议配合“刚需利益点（如洗车券）”召回。
+                                        </div>
+                                        <button @click="triggerAction('generate')" class="w-full bg-gray-900 text-white py-2.5 rounded-lg text-sm font-medium hover:bg-black transition shadow">根据画像生成触达物料</button>
+                                    </div>
+                                </div>
+
+                                <div v-if="msg.type === 'aigc'" class="bg-white border border-gray-200 rounded-xl shadow-sm w-full max-w-2xl mt-2">
+                                    <div class="px-4 py-3 border-b flex items-center justify-between bg-gray-50">
+                                        <span class="font-bold text-sm text-gray-800"><i class="fa-solid fa-wand-magic-sparkles text-orange-500 mr-2"></i>多模态物料与配置台</span>
+                                    </div>
+                                    <div class="p-4 space-y-4">
+                                        <div class="flex gap-4 text-sm">
+                                            <div class="w-1/2">
+                                                <label class="block text-xs text-gray-500 mb-1">触达通道 (Channel)</label>
+                                                <select class="w-full border rounded p-2 focus:border-primary outline-none"><option>App Push (首选)</option><option>站内信</option></select>
+                                            </div>
+                                            <div class="w-1/2">
+                                                <label class="block text-xs text-gray-500 mb-1">引流动作 (Hook Action)</label>
+                                                <select class="w-full border rounded p-2 focus:border-primary outline-none"><option>跳转【选车智能体】发券</option><option>跳转指定H5活动页</option></select>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="border-2 rounded-lg p-3 border-primary bg-blue-50/20 relative">
+                                            <div class="absolute top-0 right-0 bg-primary text-white text-[10px] px-2 py-0.5 rounded-bl-lg">最优转化预估</div>
+                                            <div class="font-bold text-gray-800 text-sm mb-1 mt-1">🎁 免费洗车券待领取！周末去野一下？</div>
+                                            <p class="text-xs text-gray-600">北京路况实测！这台SUV的底盘质感打消了你的顾虑。点击查看全网真实车主评价，并领取您的专属洗车券🚗</p>
+                                        </div>
+                                        
+                                        <div class="pt-2 flex justify-end">
+                                            <button @click="triggerAction('deploy')" class="bg-primary text-white px-6 py-2.5 rounded-lg shadow-md hover:bg-blue-600 transition flex items-center text-sm font-bold">
+                                                <i class="fa-solid fa-paper-plane mr-2"></i>一键开启 A/B 投放
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div v-if="msg.type === 'anomaly'" class="bg-white border border-red-200 rounded-xl shadow-sm w-full max-w-2xl mt-2 overflow-hidden">
+                                    <div class="px-4 py-3 border-b border-red-100 bg-red-50 flex items-center justify-between">
+                                        <span class="font-bold text-sm text-red-700"><i class="fa-solid fa-stethoscope mr-2"></i> 活动专项诊断报告</span>
+                                        <span class="text-xs text-red-500">数据源: CDP实时大盘</span>
+                                    </div>
+                                    <div class="p-4">
+                                        <div class="text-sm font-bold text-gray-800 mb-3 border-b pb-2">被诊断对象：【昨日 SU7 区域召回活动】</div>
+                                        <div class="flex items-start space-x-6 mb-4">
+                                            <div class="text-center w-1/3">
+                                                <div class="text-xs text-gray-500 mb-1">端到端转化率 (CVR)</div>
+                                                <div class="text-3xl font-bold text-red-600">1.2%</div>
+                                                <div class="text-[10px] text-gray-400 mt-1">远低于大盘 3.5% 均值</div>
+                                            </div>
+                                            <div class="flex-1 text-sm text-gray-700 border-l pl-4 space-y-2">
+                                                <p><span class="font-bold text-gray-800">流失节点定界：</span>漏斗显示，前端 Push <b>点击率正常 (4.8%)</b>，但在【唤起选车智能体 ➜ 领取洗车券】这一步，跳出率高达 <b>75%</b>。</p>
+                                                <p><span class="font-bold text-gray-800">根因分析：</span>智能体欢迎语过长，且未将“洗车券”按钮前置，导致用户失去耐心。</p>
+                                            </div>
+                                        </div>
+                                        <div class="bg-blue-50 border border-blue-200 rounded p-3 text-xs text-blue-800 flex justify-between items-center">
+                                            <span>💡 应对策略：将欢迎语压缩至20字，并将【发券节点】前置为卡片直出。</span>
+                                            <button @click="triggerAction('fix-strategy')" class="bg-primary text-white px-3 py-1.5 rounded hover:bg-blue-600 transition shadow-sm font-medium">应用修复并重新下发</button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div v-if="msg.type === 'success'" class="bg-green-50 border border-green-200 px-4 py-3 rounded-lg flex items-center text-sm text-green-700 shadow-sm mt-2">
+                                    <i class="fa-solid fa-circle-check text-xl mr-3"></i>
+                                    <div><div class="font-bold">执行成功！已推入底层大盘调度池。</div></div>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+
+                    <div v-if="isTyping" class="flex justify-start items-center fade-in">
+                        <div class="w-8 h-8 bg-gradient-to-br from-primary to-blue-400 text-white rounded-full mr-3 flex items-center justify-center text-xs"><i class="fa-solid fa-robot"></i></div>
+                        <div class="bg-white border border-gray-100 inline-block px-4 py-3 shadow-sm chat-bubble-ai typing-indicator"><span></span><span></span><span></span></div>
+                    </div>
+                </div>
+            </main>
+
+            <footer class="bg-white px-6 py-4 border-t z-20 absolute bottom-0 w-full shadow-[0_-10px_20px_rgba(0,0,0,0.02)]">
+                <div class="max-w-5xl mx-auto relative">
+                    
+                    <div class="flex space-x-2 overflow-x-auto no-scrollbar pb-3">
+                        <button v-for="(suggestion, i) in currentSuggestions" :key="i" @click="autoFill(suggestion)" class="shrink-0 bg-white border border-gray-200 text-gray-600 px-3 py-1.5 rounded-full text-xs shadow-sm hover:border-primary hover:text-primary transition flex items-center">
+                            <span class="mr-1" v-html="suggestionIcon(suggestion)"></span> {{ suggestion }}
+                        </button>
+                    </div>
+                    
+                    <div class="relative shadow-sm rounded-xl border focus-within:ring-2 focus-within:ring-primary/50 focus-within:border-primary bg-white flex items-center">
+                        <input v-model="userInput" @keyup.enter="sendMessage" type="text" placeholder="向 Agent 描述你的拉新、促活需求，或要求查询数据..." class="w-full py-4 pl-4 pr-12 rounded-xl focus:outline-none text-gray-700 bg-transparent" :disabled="isTyping">
+                        <button @click="sendMessage" class="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 flex justify-center items-center rounded-lg text-white transition-colors" :class="userInput.trim() ? 'bg-primary hover:bg-blue-600 shadow' : 'bg-gray-300 cursor-not-allowed'" :disabled="!userInput.trim() || isTyping"><i class="fa-solid fa-paper-plane"></i></button>
+                    </div>
+                </div>
+            </footer>
+
+            <div v-if="showDashboard" class="fixed inset-0 bg-gray-900/70 z-50 flex justify-center items-center backdrop-blur-sm p-4 md:p-8 fade-in">
+                <div class="bg-white w-full max-w-7xl h-full rounded-2xl shadow-2xl flex flex-col overflow-hidden relative">
+                    <div class="px-6 py-4 border-b flex justify-between items-center bg-gray-900 text-white">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 bg-primary/20 text-blue-400 rounded-lg flex items-center justify-center text-xl"><i class="fa-solid fa-chart-pie"></i></div>
+                            <div><h2 class="text-xl font-bold tracking-wider">运营增长 Agent · 全域数据与效果大盘</h2><p class="text-xs text-gray-400 mt-0.5">数据最后更新时间: 今日 17:00 | 数据源: CDP & 业务归因池</p></div>
+                        </div>
+                        <button @click="showDashboard = false" class="text-gray-400 hover:text-white p-2 transition"><i class="fa-solid fa-xmark text-xl"></i></button>
+                    </div>
+
+                    <div class="flex-1 overflow-y-auto bg-gray-100 p-6">
+                        
+                        <div class="grid grid-cols-4 gap-4 mb-6">
+                            <div class="bg-white rounded-xl p-4 border shadow-sm"><div class="text-gray-500 text-xs mb-1">智能体贡献总 DAU</div><div class="text-2xl font-extrabold text-gray-800">12,450</div><div class="text-[10px] text-green-500 mt-1"><i class="fa-solid fa-arrow-up"></i> Q2进度 22%</div></div>
+                            <div class="bg-white rounded-xl p-4 border shadow-sm"><div class="text-gray-500 text-xs mb-1">新媒体全域获客数</div><div class="text-2xl font-extrabold text-gray-800">3,124</div><div class="text-[10px] text-green-500 mt-1"><i class="fa-solid fa-arrow-up"></i> 环比 +4.2%</div></div>
+                            <div class="bg-white rounded-xl p-4 border shadow-sm"><div class="text-gray-500 text-xs mb-1">车主专区券核销率</div><div class="text-2xl font-extrabold text-gray-800">34.5%</div><div class="text-[10px] text-orange-500 mt-1"><i class="fa-solid fa-arrow-down"></i> 环比 -1.2%</div></div>
+                            <div class="bg-white rounded-xl p-4 border shadow-sm bg-gradient-to-br from-blue-50 to-white"><div class="text-blue-600 font-bold text-sm mb-1"><i class="fa-solid fa-wand-magic-sparkles"></i> AI 节省算力/工时</div><div class="text-2xl font-extrabold text-blue-800">420 <span class="text-sm font-normal">小时</span></div></div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-6">
+                            <div class="col-span-1 bg-white rounded-xl border shadow-sm p-5 flex flex-col">
+                                <h3 class="font-bold text-gray-800 mb-4 flex justify-between items-center text-sm">
+                                    <span><i class="fa-solid fa-filter text-primary mr-2"></i>全域促活链路漏斗 (近7天)</span>
+                                </h3>
+                                <div class="flex-1 flex flex-col justify-center w-full max-w-[200px] mx-auto space-y-1">
+                                    <div class="bg-blue-600 h-12 w-full rounded flex items-center justify-between px-3 text-white shadow"><span class="text-xs">人群触达</span><span class="font-bold">100w+</span></div>
+                                    <div class="flex justify-center"><i class="fa-solid fa-caret-down text-gray-300"></i></div>
+                                    <div class="bg-blue-500 h-12 w-4/5 mx-auto rounded flex items-center justify-between px-3 text-white shadow"><span class="text-xs">有效点击</span><span class="font-bold">8.4w</span></div>
+                                    <div class="flex justify-center"><i class="fa-solid fa-caret-down text-gray-300"></i></div>
+                                    <div class="bg-blue-400 h-12 w-3/5 mx-auto rounded flex items-center justify-between px-3 text-white shadow"><span class="text-xs">唤起智能体</span><span class="font-bold">1.2w</span></div>
+                                    <div class="flex justify-center"><i class="fa-solid fa-caret-down text-gray-300"></i></div>
+                                    <div class="bg-autohome h-12 w-2/5 mx-auto rounded flex items-center justify-between px-3 text-white shadow"><span class="text-xs">完成核心动作</span><span class="font-bold">4.2k</span></div>
+                                </div>
+                                <div class="mt-4 text-[10px] text-gray-400 text-center border-t pt-3">漏斗流失最严重节点：唤起智能体 ➜ 完成动作 (流失率 65%)</div>
+                            </div>
+
+                            <div class="col-span-2 bg-white rounded-xl border shadow-sm flex flex-col overflow-hidden">
+                                <div class="px-5 py-4 border-b flex justify-between items-center bg-gray-50/50">
+                                    <h3 class="font-bold text-gray-800 text-sm"><i class="fa-solid fa-ranking-star text-orange-500 mr-2"></i>Agent 生成策略 ROI 排行榜</h3>
+                                    <button class="text-xs text-primary border border-primary px-3 py-1 rounded hover:bg-primary hover:text-white transition">导出报表</button>
+                                </div>
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left text-xs">
+                                        <thead class="bg-gray-50 text-gray-500 border-b">
+                                            <tr><th class="px-5 py-3">策略名称</th><th class="px-5 py-3">投放渠道</th><th class="px-5 py-3">实际消耗 (预算)</th><th class="px-5 py-3">转化率 (CVR)</th><th class="px-5 py-3 text-right">大盘联动操作</th></tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-gray-100 text-gray-700">
+                                            <tr class="hover:bg-blue-50/50 transition">
+                                                <td class="px-5 py-4 font-medium">北京雷军同款车系 竞品人群截流</td><td class="px-5 py-4"><span class="bg-red-50 text-red-600 px-2 py-1 rounded border border-red-100">小红书矩阵</span></td>
+                                                <td class="px-5 py-4">极低 (纯AIGC算力)</td><td class="px-5 py-4 text-green-600 font-bold">5.8% (优于大盘)</td>
+                                                <td class="px-5 py-4 text-right"><button @click="diveIntoDashboardAction('根据小红书的优质爆款数据，帮我复用到抖音渠道再生成一波')" class="text-primary hover:underline"><i class="fa-solid fa-copy mr-1"></i>让 Agent 拓客</button></td>
+                                            </tr>
+                                            <tr class="bg-red-50/20 hover:bg-red-50/40 transition">
+                                                <td class="px-5 py-4 font-medium">昨日 SU7 区域降价召回活动</td><td class="px-5 py-4"><span class="bg-blue-50 text-blue-600 px-2 py-1 rounded border border-blue-100">App Push</span></td>
+                                                <td class="px-5 py-4 text-red-500 font-bold">¥ 8,400 (预算预警)</td><td class="px-5 py-4 text-red-600 font-bold">1.2% (低于预期) <i class="fa-solid fa-circle-exclamation ml-1"></i></td>
+                                                <td class="px-5 py-4 text-right">
+                                                    <button @click="diveIntoDashboardAction('深度诊断一下【昨日 SU7 区域召回活动】，为什么CVR这么低？')" class="bg-red-100 text-red-600 px-3 py-1.5 rounded shadow-sm hover:bg-red-500 hover:text-white transition font-medium flex items-center ml-auto">
+                                                        <i class="fa-solid fa-robot mr-1"></i>一键诊断原因
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                            <tr class="hover:bg-blue-50/50 transition">
+                                                <td class="px-5 py-4 font-medium">五一出游前夕 站内保养福利</td><td class="px-5 py-4"><span class="bg-orange-50 text-orange-600 px-2 py-1 rounded border border-orange-100">首页信息流</span></td>
+                                                <td class="px-5 py-4">¥ 1,200</td><td class="px-5 py-4">3.4% (正常)</td>
+                                                <td class="px-5 py-4 text-right"><button @click="diveIntoDashboardAction('查看五一保养福利的数据明细')" class="text-gray-500 hover:text-primary transition"><i class="fa-solid fa-eye mr-1"></i>查看明细</button></td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <div v-if="showHistory" class="fixed inset-0 bg-gray-900/30 z-40 flex justify-end backdrop-blur-[2px] transition-opacity">
+                <div class="w-[320px] bg-white h-full shadow-2xl flex flex-col animate-slide-in-right border-l">
+                    <div class="px-5 py-4 border-b flex justify-between items-center bg-gray-50">
+                        <h3 class="font-bold text-gray-800 flex items-center"><i class="fa-solid fa-clock-rotate-left mr-2 text-primary"></i>历史会话</h3>
+                        <button @click="showHistory = false" class="text-gray-400 hover:text-gray-700 p-1 transition"><i class="fa-solid fa-xmark text-lg"></i></button>
+                    </div>
+                    <div class="flex-1 p-4 bg-white text-sm text-gray-400 text-center mt-10">暂无深度会话记录</div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const { createApp, ref, nextTick, computed } = Vue
+        createApp({
+            setup() {
+                const currentView = ref('portal')
+                const userInput = ref('')
+                const isTyping = ref(false)
+                const showDashboard = ref(false)
+                const showHistory = ref(false)
+                
+                // 默认建议词库
+                const baseSuggestions = [
+                    '帮我圈选北京地区关注SUV的流失车主，预算5000发洗车券促活。',
+                    '总结一下今天主App全站流量异动和漏斗流失卡点',
+                    '结合热门新能源车型，自动生成几篇小红书导流爆款文案'
+                ]
+                const currentSuggestions = ref([...baseSuggestions])
+                
+                const chatHistory = ref([
+                    { role: 'assistant', type: 'text', content: '您好，PM！我是汽车之家运营增长Agent。<br>目前已打通 <b>CDP画像库、AIGC物料中台与数据大盘</b>。我可以通过对话帮您完成端到端的拉新促活工作。<br><br>您可以直接打字告诉我需求，或者点击右上角<b>【全域数据大盘】</b>查看昨日数据的异动。' }
+                ])
+
+                const enterAgent = () => { currentView.value = 'agent' }
+                
+                const autoFill = (text) => { 
+                    userInput.value = text; 
+                    currentSuggestions.value = []; // 点击后清空建议，避免杂乱
+                    sendMessage(); 
+                }
+
+                const scrollToBottom = () => {
+                    nextTick(() => {
+                        const container = document.getElementById('chat-container');
+                        if(container) container.scrollTop = container.scrollHeight;
+                    })
+                }
+
+                // 给快速建议加上点缀图标的辅助函数
+                const suggestionIcon = (text) => {
+                    if(text.includes('圈选') || text.includes('促活')) return '<i class="fa-solid fa-bullseye text-orange-400"></i>';
+                    if(text.includes('大盘') || text.includes('总结') || text.includes('诊断')) return '<i class="fa-solid fa-chart-line text-blue-500"></i>';
+                    if(text.includes('生成') || text.includes('文案')) return '<i class="fa-solid fa-wand-magic-sparkles text-purple-500"></i>';
+                    return '<i class="fa-solid fa-bolt text-yellow-500"></i>';
+                }
+
+                // ★ 闭环核心：大盘按钮点击后，关闭大盘，填入文字并自动发送给 Agent
+                const diveIntoDashboardAction = (queryText) => {
+                    showDashboard.value = false;
+                    setTimeout(() => { autoFill(queryText); }, 300);
+                }
+
+                const sendMessage = () => {
+                    if(!userInput.value.trim() || isTyping.value) return;
+                    
+                    const query = userInput.value;
+                    chatHistory.value.push({ role: 'user', content: query });
+                    userInput.value = '';
+                    isTyping.value = true;
+                    currentSuggestions.value = []; // 提问时清空下方建议
+                    scrollToBottom();
+
+                    setTimeout(() => {
+                        isTyping.value = false;
+                        
+                        // 场景 1：大盘触发的异常诊断 (闭环演示)
+                        if(query.includes('诊断') && query.includes('SU7')) {
+                            chatHistory.value.push({ role: 'assistant', type: 'anomaly' });
+                            // 诊断完后，给出下一步建议
+                            currentSuggestions.value = ['采纳修复策略，立刻全量补发', '对比历史同类活动的数据', '退回主菜单'];
+                        } 
+                        // 场景 2：日常圈选拉新
+                        else if(query.includes('圈选') || query.includes('车主') || query.includes('预算')) {
+                            chatHistory.value.push({ role: 'assistant', type: 'targeting' });
+                        } 
+                        // 其他模糊查询
+                        else {
+                            chatHistory.value.push({ role: 'assistant', type: 'text', content: '已收到您的指令。底层模型正在分析中... 若需执行具体操作，请尝试输入更详细的“人群条件”或“内容主题”。' });
+                            currentSuggestions.value = [...baseSuggestions];
+                        }
+                        scrollToBottom();
+                    }, 1200);
+                }
+
+                // 处理卡片内的流程按钮
+                const triggerAction = (action) => {
+                    isTyping.value = true;
+                    currentSuggestions.value = [];
+                    scrollToBottom();
+                    
+                    setTimeout(() => {
+                        isTyping.value = false;
+                        if(action === 'generate') {
+                            chatHistory.value.push({ role: 'user', content: '使用这批人群包，帮我生成带洗车券钩子的 App Push 文案。' });
+                            setTimeout(()=>{ chatHistory.value.push({ role: 'assistant', type: 'aigc' }); scrollToBottom(); }, 1000)
+                        } else if (action === 'deploy') {
+                            chatHistory.value.push({ role: 'user', content: '确认生成素材，一键推送。' });
+                            setTimeout(()=>{ 
+                                chatHistory.value.push({ role: 'assistant', type: 'success' }); 
+                                // 闭环引导：投放完毕后，引导用户去大盘看数据
+                                currentSuggestions.value = ['前往【全域大盘】查看漏斗', '保存当前策略模板', '新建其他活动'];
+                                scrollToBottom(); 
+                            }, 1000)
+                        } else if (action === 'fix-strategy') {
+                            chatHistory.value.push({ role: 'user', content: '应用该修复策略（将洗车券前置），向流失的高潜用户发起紧急补偿推送。' });
+                            setTimeout(()=>{ 
+                                chatHistory.value.push({ role: 'assistant', type: 'success' }); 
+                                currentSuggestions.value = ['实时查看补偿链路 CTR', '退出并回到首页'];
+                                scrollToBottom(); 
+                            }, 1200)
+                        }
+                    }, 500);
+                }
+
+                const resetChat = () => { 
+                    chatHistory.value = [chatHistory.value[0]]; 
+                    currentSuggestions.value = [...baseSuggestions];
+                }
+
+                return {
+                    currentView, userInput, chatHistory, isTyping, showDashboard, showHistory, 
+                    currentSuggestions, suggestionIcon,
+                    enterAgent, autoFill, sendMessage, triggerAction, resetChat, diveIntoDashboardAction
+                }
+            }
+        }).mount('#app')
+    </script>
+</body>
+</html>
